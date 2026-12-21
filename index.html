@@ -16,12 +16,13 @@ summary{cursor:pointer}summary::after{content:"▾";margin-left:auto}details[ope
 <label>起始日 <input type="date" id="s1" min="2027-01-01" max="2027-12-31" value="2027-01-01"></label><label>結束日 <input type="date" id="s2" min="2027-01-01" max="2027-12-31" value="2027-12-31"></label>
 <button id="go">統計這個營區</button>
 <label><input type="checkbox" id="h" checked> 隱藏「禁止露營」的日子</label>
-<h2>天氣風險等級說明</h2><div class="w"><table><tr><th>等級</th><th>10 mm 以上降雨</th><th>大雨</th><th>陣風</th><th>建議</th></tr>
+<p id="msg"></p><p id="n"></p><details><summary>天氣風險等級說明（點開）</summary><div class="w"><table><tr><th>等級</th><th>10 mm 以上降雨</th><th>大雨</th><th>陣風</th><th>建議</th></tr>
 <tr><td class="ok">低</td><td>未滿 20%</td><td>未滿 5%</td><td>8 級以上未滿 10%，且 6 級以上不超過 50%</td><td>可以安心排</td></tr>
 <tr><td class="re">中</td><td>20–40%</td><td>5–10%</td><td>8 級以上 10–30%，或 6 級以上超過 50%</td><td>帶雨具、加固營繩</td></tr>
 <tr><td class="no">高</td><td>超過 40%</td><td>超過 10%</td><td>8 級以上超過 30%</td><td>改期或找備案</td></tr></table></div>
 <p><small>符合多項時取最高等級。百分比為 2006–2025 年同期推估，大雨指日雨量 80 mm 以上。6–7 級：感覺風大、戶外活動略不便。這是自訂參考值，不是氣象署標準；出發前遇陸上強風或豪雨特報請改期。</small></p>
-<p id="msg"></p><p id="n"></p><div id="list"></div>
+</details>
+<div id="list"></div>
 <p><small>分級只看黃曆，不代表天氣：宜出行為極舒適；宜會親友且逢成日或開日為舒適；忌出行或諸事不宜為禁止露營；忌安床、忌移徙或破日為建議不要（優先於極舒適、舒適）；其餘為普通。分級含民俗延伸解讀，黃曆版本不同結果可能不同。雨風為 2006–2025 年、該日期前後 3 天的比例：雨日為日雨量 1 mm 以上，大雨為 80 mm 以上，風級依中央氣象署風力等級表，套用在當天最大陣風（取中間值為常見風級）。資料來自 Open-Meteo 歷史再分析模型，是座標附近網格的推估，不是營區實測；山區及颱風時的風雨可能低估。模型資料適合比較不同日期，百分比本身未經營區實測驗證。</small></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js"></script>
@@ -55,7 +56,8 @@ return h+`<p><b>天氣（歷年模型推估）</b><br>${stat(x.m,x.d)}</p><p>歷
 function draw(){let html='',n=0;let total=0;for(const x of days){const day=`2027-${String(x.m).padStart(2,'0')}-${String(x.d).padStart(2,'0')}`;if(day<(s1.value||'2027-01-01')||day>(s2.value||'2027-12-31'))continue;total++;if(x.v!='no')n++;else if(h.checked)continue;
 html+=`<details><summary class="d"><b>${x.m}/${x.d}（${'日一二三四五六'[x.w]}）</b><div><span class="${x.v}">${L[x.v]}</span><small>農曆${x.lunar}，${x.z}日${x.name?'，'+x.name:''}</small>${x.v!='no'&&x.red.length?`<small>宜：${x.red.join('、')}</small>`:''}${x.v=='re'?`<small>留意：${x.warn.map(k=>k=='破日'?k:'忌'+k).join('、')}</small>`:''}${W?`<small>${stat(x.m,x.d)}</small>`:''}</div></summary><div class="x">${more(x)}</div></details>`}
 list.innerHTML=html;document.getElementById('n').textContent=s1.value&&s2.value&&s1.value>s2.value?'結束日不能早於起始日。':`查詢期間假日 ${total} 天，扣除禁止露營後 ${n} 天。（僅提供 2027 年）`}
-go.onclick=async()=>{const [a,o]=g.value.split(/[,，\s]+/).filter(Boolean).map(Number);W=null;draw();
+window.onerror=m=>{const e=document.getElementById('msg');if(e)e.textContent='網頁發生錯誤：'+m};
+go.onclick=async()=>{go.textContent='統計中…';setTimeout(()=>go.textContent='統計這個營區',3000);const [a,o]=g.value.split(/[,，\s]+/).filter(Boolean).map(Number);W=null;draw();
 if(!(a>21&&a<26.5&&o>119&&o<123)){msg.textContent='座標格式不對，請貼「緯度, 經度」。';return}
 msg.textContent='下載 20 年資料中…';
 try{const res=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${a}&longitude=${o}&start_date=2005-12-25&end_date=2025-12-31&daily=precipitation_sum,wind_gusts_10m_max&wind_speed_unit=ms&timezone=Asia%2FTaipei`);
